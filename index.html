@@ -526,6 +526,7 @@ function renderToday(){
     <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1E4ECP8CgBjHRS?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
   </div>`;
   
+  if(prog.items.length===0){
     html += '<div class="card"><div class="rest-notice"><div class="big">День отдыха</div>По плану сегодня без тренировки</div></div>';
     document.getElementById('view').innerHTML = html;
     bindDateNav();
@@ -791,183 +792,168 @@ function renderHistory(){
     });
   }
   html += '</div>';
-  document.getElementById('view').innerHTML = html;
 
+  document.getElementById('view').innerHTML = html;
   document.querySelectorAll('.history-item').forEach(item=>{
     item.addEventListener('click', (e)=>{
       if(e.target.dataset.del) return;
-      const key = item.dataset.key;
-      const det = document.getElementById('detail-'+key);
-      det.classList.toggle('open');
+      const d = item.querySelector('.hi-detail');
+      d.classList.toggle('open');
     });
   });
   document.querySelectorAll('[data-del]').forEach(btn=>{
     btn.addEventListener('click', (e)=>{
       e.stopPropagation();
-      const key = btn.dataset.del;
-      delete logs[key];
-      saveLogs();
-      renderHistory();
-      renderStreakBadge();
+      const k = btn.dataset.del;
+      if(confirm('Удалить тренировку за '+k+'?')){
+        delete logs[k];
+        saveLogs();
+        renderHistory();
+        renderStreakBadge();
+      }
     });
   });
 }
 
 async function renderLeaderboard(){
-  document.getElementById('view').innerHTML = '<div class="card"><div class="lb-loading">Собираю статистику участников…</div></div>';
-  const registry = await getRegistry();
-  if(!registry.find(u=>u.id===myUserId)) registry.push({id:myUserId, name:myUsername});
-
-  const rows = [];
-  for(const u of registry){
-    const ldata = u.id===myUserId ? logs : await fetchUserLogs(u.id);
-    if(u.id===myUserId) lbCache[u.id] = logs;
-    rows.push({
-      id: u.id,
-      name: u.name,
-      streak: computeStreak(ldata),
-      weekly: weeklyCount(ldata),
-      total: totalWorkoutsCount(ldata)
-    });
-  }
-
-  const metricLabel = {streak:'Дней подряд', weekly:'На неделе', total:'Всего тренировок'};
-  rows.sort((a,b)=> b[lbMetric]-a[lbMetric] || a.name.localeCompare(b.name));
-
   let html = '<div class="card">';
   html += '<div class="lb-metrics">';
-  ['streak','weekly','total'].forEach(m=>{
-    html += '<button data-metric="'+m+'" class="'+(lbMetric===m?'active':'')+'">'+metricLabel[m]+'</button>';
-  });
+  html += '<button data-m="streak" class="'+(lbMetric==='streak'?'active':'')+'">🔥 Стрик</button>';
+  html += '<button data-m="weekly" class="'+(lbMetric==='weekly'?'active':'')+'">📅 Неделя</button>';
+  html += '<button data-m="total" class="'+(lbMetric==='total'?'active':'')+'">🏆 Всего</button>';
   html += '</div>';
-
-  if(rows.length===1){
-    html += '<div class="empty">Пока ты один в рейтинге — позови друзей тренироваться вместе.</div>';
-  }
-
-  rows.forEach((r,i)=>{
-    const isMe = r.id===myUserId;
-    html += '<div class="lb-row'+(isMe?' me':'')+'" data-user="'+r.id+'">';
-    html += '<div class="lb-rank">'+(i+1)+'</div>';
-    html += '<div class="lb-name">'+r.name+(isMe?' (ты)':'')+'</div>';
-    html += '<div class="lb-val">'+r[lbMetric]+'</div>';
-    html += '</div>';
-    html += '<div class="lb-detail" id="lbdet-'+r.id.replace(/[^a-zA-Z0-9_]/g,'')+'"></div>';
-  });
+  html += '<div id="lbList"><div class="lb-loading">Загрузка данных...</div></div>';
   html += '</div>';
 
   document.getElementById('view').innerHTML = html;
 
-  document.querySelectorAll('.lb-metrics button').forEach(b=>{
-    b.addEventListener('click', ()=>{ lbMetric = b.dataset.metric; renderLeaderboard(); });
+  document.querySelectorAll('.lb-metrics button').forEach(btn=>{
+    btn.onclick = ()=>{
+      lbMetric = btn.dataset.m;
+      renderLeaderboard();
+    };
   });
-  document.querySelectorAll('.lb-row').forEach(row=>{
-    row.addEventListener('click', async ()=>{
-      const id = row.dataset.user;
-      const detId = 'lbdet-'+id.replace(/[^a-zA-Z0-9_]/g,'');
-      const det = document.getElementById(detId);
-      const isOpen = det.classList.contains('open');
-      document.querySelectorAll('.lb-detail').forEach(d=>d.classList.remove('open'));
-      if(isOpen){ lbExpanded = null; return; }
-      lbExpanded = id;
-      const ldata = id===myUserId ? logs : await fetchUserLogs(id);
-      det.innerHTML = buildHeatmap(ldata, false) +
-        '<div class="heat-legend"><span class="sw" style="background:var(--surface-2);border:1px solid var(--border)"></span>пропуск<span class="sw" style="background:var(--accent2-soft);border:1px solid rgba(79,209,197,.5);margin-left:10px"></span>частично<span class="sw" style="background:var(--accent2);margin-left:10px"></span>готово</div>';
-      det.classList.add('open');
+
+  const registry = await getRegistry();
+  const rows = [];
+  for(const u of registry){
+    const uLogs = await fetchUserLogs(u.id);
+    let val = 0;
+    if(lbMetric==='streak') val = computeStreak(uLogs);
+    else if(lbMetric==='weekly') val = weeklyCount(uLogs);
+    else if(lbMetric==='total') val = totalWorkoutsCount(uLogs);
+    rows.push({ id: u.id, name: u.name, val, logs: uLogs });
+  }
+
+  rows.sort((a,b)=>b.val - a.val);
+
+  let listHtml = '';
+  if(rows.length===0){
+    listHtml = '<div class="empty">Рейтинг пуст</div>';
+  } else {
+    rows.forEach((r, idx)=>{
+      const isMe = r.id === myUserId;
+      const isOpen = lbExpanded === r.id;
+      listHtml += '<div class="lb-row'+(isMe?' me':'')+'" data-uid="'+r.id+'">';
+      listHtml += '<div class="lb-rank">'+(idx+1)+'</div>';
+      listHtml += '<div class="lb-name">'+r.name+(isMe?' (ты)':'')+'</div>';
+      listHtml += '<div class="lb-val">'+r.val+(lbMetric==='streak'?' дн':'')+'</div>';
+      listHtml += '</div>';
+      listHtml += '<div class="lb-detail'+(isOpen?' open':'')+'" id="lbd-'+r.id+'">';
+      listHtml += buildHeatmap(r.logs, false);
+      listHtml += '</div>';
     });
+  }
+
+  document.getElementById('lbList').innerHTML = listHtml;
+  document.querySelectorAll('.lb-row').forEach(row=>{
+    row.onclick = ()=>{
+      const uid = row.dataset.uid;
+      lbExpanded = lbExpanded === uid ? null : uid;
+      renderLeaderboard();
+    };
   });
 }
 
 function switchTab(tab){
   activeTab = tab;
-  document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.bottomnav button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.tab===tab);
+  });
   if(tab==='today') renderToday();
   else if(tab==='stats') renderStats();
   else if(tab==='leaderboard') renderLeaderboard();
-  else renderHistory();
+  else if(tab==='history') renderHistory();
 }
 
-document.querySelectorAll('.bottomnav button').forEach(b=>{
-  b.addEventListener('click', ()=>switchTab(b.dataset.tab));
-});
-
-function showLoginModal(prefill){
-  const root = document.getElementById('modalRoot');
-  root.innerHTML =
-    '<div class="overlay"><div class="login-card">'+
-    '<h2>Как тебя зовут?</h2>'+
-    '<p>Открыто вне Telegram — имя из аккаунта недоступно, введи вручную для теста</p>'+
-    '<input id="nameInput" type="text" maxlength="20" placeholder="Ник" value="'+(prefill||'')+'">'+
-    '<div class="err" id="nameErr"></div>'+
-    '<button id="nameOk">Продолжить</button>'+
-    '<div class="hint">Ник и результаты тренировок будут видны другим участникам приложения.</div>'+
-    '</div></div>';
-  const input = document.getElementById('nameInput');
-  const err = document.getElementById('nameErr');
-  const ok = document.getElementById('nameOk');
-  const submit = async ()=>{
-    const name = sanitizeName(input.value);
-    if(!name){ err.textContent = 'Введи имя'; return; }
-    err.textContent = '';
-    myUserId = 'guest_' + slug(name) + '_' + Date.now().toString(36).slice(-4);
-    myUsername = name;
-    isTelegramUser = false;
-    await saveProfile(myUserId, myUsername);
-    await registerUser(myUserId, myUsername);
-    root.innerHTML = '';
-    document.getElementById('meChip').textContent = '@'+myUsername;
-    await loadMyLogs();
-    renderStreakBadge();
-    switchTab('today');
-  };
-  ok.addEventListener('click', submit);
-  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
-  input.focus();
+function showLoginModal(errText=''){
+  const modal = document.getElementById('modalRoot');
+  modal.innerHTML = `
+    <div class="overlay">
+      <div class="login-card">
+        <h2>Вход в трекер</h2>
+        <p>Введи имя пользователя для сохранения прогресса:</p>
+        <input type="text" id="usernameInput" placeholder="Имя пользователя" maxlength="20" autofocus>
+        <div class="err">${errText}</div>
+        <button id="loginSubmit">Продолжить</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('loginSubmit').onclick = submitLogin;
+  document.getElementById('usernameInput').onkeydown = e=>{ if(e.key==='Enter') submitLogin(); };
 }
 
-function showInfoModal(){
-  const root = document.getElementById('modalRoot');
-  root.innerHTML =
-    '<div class="overlay"><div class="login-card">'+
-    '<h2>Твой профиль</h2>'+
-    '<p>Имя и ID берутся автоматически из Telegram — здесь их менять не нужно.</p>'+
-    '<button id="infoOk">Понятно</button>'+
-    '</div></div>';
-  document.getElementById('infoOk').addEventListener('click', ()=>{ root.innerHTML=''; });
+async function submitLogin(){
+  const inp = document.getElementById('usernameInput');
+  const name = sanitizeName(inp.value);
+  if(!name){ showLoginModal('Имя не может быть пустым'); return; }
+  const id = 'user_' + slug(name);
+  myUserId = id;
+  myUsername = name;
+  await saveProfile(id, name);
+  await registerUser(id, name);
+  document.getElementById('modalRoot').innerHTML = '';
+  document.getElementById('meChip').textContent = '@' + myUsername;
+  await loadMyLogs();
+  renderStreakBadge();
+  switchTab('today');
 }
 
-document.getElementById('meChip').addEventListener('click', ()=>{
-  if(isTelegramUser) showInfoModal();
-  else showLoginModal(myUsername);
-});
+async function init(){
+  document.querySelectorAll('.bottomnav button').forEach(b=>{
+    b.onclick = ()=>switchTab(b.dataset.tab);
+  });
 
-(async function init(){
   const tgUser = resolveTelegramUser();
   if(tgUser){
+    isTelegramUser = true;
     myUserId = tgUser.id;
     myUsername = tgUser.name;
-    isTelegramUser = true;
-    document.getElementById('meChip').textContent = '@'+myUsername;
+    await saveProfile(myUserId, myUsername);
     await registerUser(myUserId, myUsername);
-    await loadMyLogs();
-    renderStreakBadge();
-    renderToday();
+  } else {
+    const p = await loadProfile();
+    if(p){
+      myUserId = p.id;
+      myUsername = p.name;
+      await registerUser(myUserId, myUsername);
+    }
+  }
+
+  if(!myUserId){
+    showLoginModal();
     return;
   }
-  const cached = await loadProfile();
-  if(cached){
-    myUserId = cached.id;
-    myUsername = cached.name;
-    isTelegramUser = false;
-    document.getElementById('meChip').textContent = '@'+myUsername;
-    await registerUser(myUserId, myUsername);
-    await loadMyLogs();
-    renderStreakBadge();
-    renderToday();
-  } else {
-    showLoginModal('');
-  }
-})();
+
+  document.getElementById('meChip').textContent = '@' + myUsername;
+  document.getElementById('meChip').onclick = ()=>{ showLoginModal(); };
+
+  await loadMyLogs();
+  renderStreakBadge();
+  switchTab('today');
+}
+
+init();
 </script>
 </body>
 </html>

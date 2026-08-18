@@ -297,9 +297,6 @@ function sanitizeName(n){
 function slug(s){
   return (s||'').toLowerCase().replace(/[^a-z0-9а-яё]+/gi,'_').slice(0,24);
 }
-function storageKeyFor(id){
-  return 'logs:' + id;
-}
 
 function resolveTelegramUser(){
   try{
@@ -312,6 +309,46 @@ function resolveTelegramUser(){
     }
   }catch(e){}
   return null;
+}
+
+// Загрузка данных через Telegram CloudStorage с фолбэком на localStorage
+function loadMyLogs() {
+  return new Promise((resolve) => {
+    const cs = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+    if (cs) {
+      cs.getItem('workout_logs', (err, value) => {
+        if (!err && value) {
+          try { logs = JSON.parse(value); } catch(e) { logs = {}; }
+        } else {
+          logs = {};
+        }
+        resolve();
+      });
+    } else {
+      try {
+        const val = localStorage.getItem('logs:' + myUserId);
+        logs = val ? JSON.parse(val) : {};
+      } catch(e) { logs = {}; }
+      resolve();
+    }
+  });
+}
+
+// Сохранение данных через Telegram CloudStorage с фолбэком на localStorage
+let saveQueue = null;
+function saveLogs() {
+  clearTimeout(saveQueue);
+  saveQueue = setTimeout(() => {
+    const str = JSON.stringify(logs);
+    const cs = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.CloudStorage;
+    if (cs) {
+      cs.setItem('workout_logs', str, (err, success) => {
+        if (err) console.error('CloudStorage save error:', err);
+      });
+    } else {
+      try { localStorage.setItem('logs:' + myUserId, str); } catch(e) {}
+    }
+  }, 100);
 }
 
 async function loadProfile(){
@@ -350,23 +387,10 @@ async function getRegistry(){
   }catch(e){ return []; }
 }
 
-async function loadMyLogs(){
-  try{
-    const val = localStorage.getItem(storageKeyFor(myUserId));
-    logs = val ? JSON.parse(val) : {};
-  }catch(e){ logs = {}; }
-}
-let saveQueue = null;
-function saveLogs(){
-  clearTimeout(saveQueue);
-  saveQueue = setTimeout(()=>{
-    try{ localStorage.setItem(storageKeyFor(myUserId), JSON.stringify(logs)); }catch(e){}
-  }, 100);
-}
 async function fetchUserLogs(id){
   if(lbCache[id]) return lbCache[id];
   try{
-    const val = localStorage.getItem(storageKeyFor(id));
+    const val = localStorage.getItem('logs:' + id);
     const data = val ? JSON.parse(val) : {};
     lbCache[id] = data;
     return data;

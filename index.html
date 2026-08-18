@@ -316,58 +316,58 @@ function resolveTelegramUser(){
 
 async function loadProfile(){
   try{
-    const res = await window.storage.get('profile', false);
-    if(res && res.value){
-      const p = JSON.parse(res.value);
+    const val = localStorage.getItem('profile');
+    if(val){
+      const p = JSON.parse(val);
       if(p && p.id && p.name) return p;
     }
   }catch(e){}
   return null;
 }
 async function saveProfile(id, name){
-  try{ await window.storage.set('profile', JSON.stringify({id, name}), false); }catch(e){}
+  try{ localStorage.setItem('profile', JSON.stringify({id, name})); }catch(e){}
 }
 async function registerUser(id, name){
   try{
     let list = [];
     try{
-      const res = await window.storage.get('registry', true);
-      if(res && res.value) list = JSON.parse(res.value);
+      const val = localStorage.getItem('registry');
+      if(val) list = JSON.parse(val);
     }catch(e){ list = []; }
     const existing = list.find(u=>u.id===id);
     if(existing){
-      if(existing.name !== name){ existing.name = name; await window.storage.set('registry', JSON.stringify(list), true); }
+      if(existing.name !== name){ existing.name = name; localStorage.setItem('registry', JSON.stringify(list)); }
     } else {
       list.push({id, name});
-      await window.storage.set('registry', JSON.stringify(list), true);
+      localStorage.setItem('registry', JSON.stringify(list));
     }
   }catch(e){}
 }
 async function getRegistry(){
   try{
-    const res = await window.storage.get('registry', true);
-    return res && res.value ? JSON.parse(res.value) : [];
+    const val = localStorage.getItem('registry');
+    return val ? JSON.parse(val) : [];
   }catch(e){ return []; }
 }
 
 async function loadMyLogs(){
   try{
-    const res = await window.storage.get(storageKeyFor(myUserId), true);
-    logs = res && res.value ? JSON.parse(res.value) : {};
+    const val = localStorage.getItem(storageKeyFor(myUserId));
+    logs = val ? JSON.parse(val) : {};
   }catch(e){ logs = {}; }
 }
 let saveQueue = null;
 function saveLogs(){
   clearTimeout(saveQueue);
-  saveQueue = setTimeout(async ()=>{
-    try{ await window.storage.set(storageKeyFor(myUserId), JSON.stringify(logs), true); }catch(e){}
-  }, 350);
+  saveQueue = setTimeout(()=>{
+    try{ localStorage.setItem(storageKeyFor(myUserId), JSON.stringify(logs)); }catch(e){}
+  }, 100);
 }
 async function fetchUserLogs(id){
   if(lbCache[id]) return lbCache[id];
   try{
-    const res = await window.storage.get(storageKeyFor(id), true);
-    const data = res && res.value ? JSON.parse(res.value) : {};
+    const val = localStorage.getItem(storageKeyFor(id));
+    const data = val ? JSON.parse(val) : {};
     lbCache[id] = data;
     return data;
   }catch(e){ lbCache[id] = {}; return {}; }

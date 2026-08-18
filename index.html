@@ -516,6 +516,9 @@ function renderToday(){
   const dayName = prog.label;
 
   let html = '';
+  html += '<div style="margin-bottom: 12px;">' +
+    '<iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/ВСТАВЬ_СЮДА_ID_ПЛЕЙЛИСТА?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>' +
+    '</div>';
   html += '<div class="datenav">';
   html += '<button id="navPrev">‹</button>';
   html += '<div class="label"><div class="day">'+dayName+'</div><div class="date">'+viewDate.getDate()+' '+MONTHS[viewDate.getMonth()]+'</div>'+(isToday?'':'<button class="today-jump" id="jumpToday">к сегодня</button>')+'</div>';

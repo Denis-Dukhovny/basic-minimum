@@ -522,7 +522,9 @@ function renderToday(){
   html += '<button id="navNext"'+(sameDay(viewDate,today())?' disabled style="opacity:.3"':'')+'>›</button>';
   html += '</div>';
 
-  html += '<div style="margin-bottom: 12px;"><iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1E4ECP8CgBjHRS?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>';
+  html += `<div style="margin-bottom: 12px;">
+    <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/37i9dQZF1E4ECP8CgBjHRS?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+  </div>`;
   
     html += '<div class="card"><div class="rest-notice"><div class="big">День отдыха</div>По плану сегодня без тренировки</div></div>';
     document.getElementById('view').innerHTML = html;

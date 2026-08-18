@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Базовый минимум</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#15171B;
+    --rule:rgba(255,255,255,.035);
+    --surface:#1E2126;
+    --surface-2:#262A31;
+    --border:#33383F;
+    --text:#EDEBE4;
+    --text-dim:#9098A3;
+    --text-faint:#5B6068;
+    --accent:#FF7A33;
+    --accent-soft:rgba(255,122,51,.16);
+    --accent2:#4FD1C5;
+    --accent2-soft:rgba(79,209,197,.16);
+    --danger:#E5555A;
+    --font-display:'Oswald',sans-serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+    --font-hand:'Caveat',cursive;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--bg);
+    background-image:repeating-linear-gradient(to bottom, transparent, transparent 27px, var(--rule) 28px);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    padding-bottom:84px;
+  }
+  #app{max-width:480px;margin:0 auto;padding:16px 16px 8px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px;}
+  .topbar h1{
+    font-family:var(--font-display);
+    font-size:19px;letter-spacing:.5px;text-transform:uppercase;
+    margin:0;font-weight:700;
+  }
+  .topbar-right{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  .streak{
+    display:flex;align-items:center;gap:6px;
+    font-family:var(--font-mono);font-size:13px;color:var(--accent);
+    background:var(--accent-soft);border:1px solid rgba(255,122,51,.3);
+    padding:5px 10px;border-radius:20px;white-space:nowrap;
+  }
+  .me-chip{
+    font-family:var(--font-mono);font-size:12px;color:var(--text-dim);
+    background:var(--surface);border:1px solid var(--border);
+    padding:5px 9px;border-radius:20px;cursor:pointer;white-space:nowrap;
+  }
+  .datenav{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;padding:10px 12px;margin-bottom:14px;
+  }
+  .datenav button{
+    background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    width:34px;height:34px;border-radius:10px;font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .datenav button:active{transform:scale(.94);}
+  .datenav .label{text-align:center;flex:1;}
+  .datenav .day{font-family:var(--font-display);font-size:15px;text-transform:uppercase;letter-spacing:.4px;}
+  .datenav .date{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+  .datenav .today-jump{
+    font-family:var(--font-mono);font-size:11px;color:var(--accent2);
+    background:none;border:none;text-decoration:underline;cursor:pointer;padding:2px 0 0;
+  }
+  .card{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:16px;padding:16px;margin-bottom:12px;
+  }
+  .rest-notice{
+    text-align:center;padding:36px 20px;color:var(--text-dim);
+  }
+  .rest-notice .big{font-family:var(--font-display);font-size:18px;color:var(--text);text-transform:uppercase;margin-bottom:6px;}
+  .exercise{margin-bottom:18px;}
+  .exercise:last-child{margin-bottom:0;}
+  .exercise-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;}
+  .exercise-name{font-family:var(--font-display);font-size:16px;text-transform:uppercase;letter-spacing:.3px;}
+  .exercise-cat{font-size:11px;color:var(--text-faint);font-weight:500;display:block;margin-top:1px;text-transform:none;font-family:var(--font-body);}
+  .exercise-target{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+  .sets-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px;}
+  .set-box{
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+    padding:8px 4px;text-align:center;cursor:pointer;user-select:none;position:relative;
+    transition:background .12s,border-color .12s;
+  }
+  .set-box.done{background:var(--accent2-soft);border-color:rgba(79,209,197,.5);}
+  .set-box .n{font-size:10px;color:var(--text-faint);display:block;margin-bottom:3px;}
+  .set-box input{
+    width:100%;background:transparent;border:none;color:var(--text);
+    font-family:var(--font-mono);font-size:15px;font-weight:600;text-align:center;
+    -moz-appearance:textfield;
+  }
+  .set-box.done input{color:var(--accent2);}
+  .set-box input::-webkit-outer-spin-button,.set-box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .set-box input:focus{outline:none;}
+  .set-box .tick{position:absolute;top:-6px;right:-4px;font-family:var(--font-hand);font-size:20px;color:var(--accent2);transform:rotate(-8deg);}
+  .exercise-footer{display:flex;align-items:center;justify-content:space-between;}
+  .rest-btn{
+    font-family:var(--font-mono);font-size:12px;color:var(--text-dim);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+    padding:7px 10px;cursor:pointer;display:flex;align-items:center;gap:6px;
+  }
+  .rest-btn.active{color:var(--accent);border-color:rgba(255,122,51,.4);background:var(--accent-soft);}
+  .ring{width:16px;height:16px;border-radius:50%;border:2px solid var(--text-faint);position:relative;flex-shrink:0;}
+  .rest-btn.active .ring{border-color:var(--accent);}
+  .progress-line{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);}
+  .finish-btn{
+    width:100%;padding:14px;border-radius:12px;border:none;margin-top:6px;
+    font-family:var(--font-display);font-size:14px;letter-spacing:.5px;text-transform:uppercase;
+    background:var(--accent);color:#1A0D04;font-weight:700;cursor:pointer;
+  }
+  .finish-btn.done{background:var(--accent2);color:#062824;}
+  .finish-btn:active{transform:scale(.98);}
+  .note{
+    font-family:var(--font-hand);font-size:19px;color:var(--accent2);
+    text-align:center;margin:2px 0 12px;transform:rotate(-1deg);
+  }
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+  .stat-mini{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center;}
+  .stat-mini .val{font-family:var(--font-display);font-size:22px;color:var(--accent);}
+  .stat-mini .lbl{font-size:10.5px;color:var(--text-dim);margin-top:2px;text-transform:uppercase;letter-spacing:.3px;}
+  .section-title{
+    font-family:var(--font-display);font-size:13px;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-dim);margin:18px 0 8px;padding-left:2px;
+  }
+  .heatmap{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;}
+  .heat-col{display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+  .heat-cell{
+    width:16px;height:16px;border-radius:4px;border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;
+  }
+  .heat-cell.rest{background:repeating-linear-gradient(45deg,var(--surface-2),var(--surface-2) 2px,var(--surface) 2px,var(--surface) 4px);border-color:var(--border);}
+  .heat-cell.future{opacity:.3;}
+  .heat-cell .chk{font-family:var(--font-hand);font-size:15px;color:var(--bg);line-height:1;}
+  .heat-legend{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:11px;color:var(--text-faint);flex-wrap:wrap;}
+  .heat-legend .sw{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:-1px;}
+  .bar-block{margin-bottom:14px;}
+  .bar-block:last-child{margin-bottom:0;}
+  .bar-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .bar-head .name{font-family:var(--font-display);font-size:13px;text-transform:uppercase;letter-spacing:.3px;}
+  .bar-head .pb{font-family:var(--font-mono);font-size:11px;color:var(--accent2);}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:52px;}
+  .bar{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;opacity:.85;}
+  .bar.cur{background:var(--accent2);opacity:1;}
+  .history-item{
+    border-bottom:1px solid var(--border);padding:12px 2px;cursor:pointer;
+  }
+  .history-item:last-child{border-bottom:none;}
+  .hi-top{display:flex;justify-content:space-between;align-items:center;}
+  .hi-day{font-family:var(--font-display);font-size:14px;text-transform:uppercase;}
+  .hi-date{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);}
+  .hi-ratio{font-family:var(--font-mono);font-size:12px;}
+  .hi-ratio.full{color:var(--accent2);}
+  .hi-detail{margin-top:8px;font-size:12px;color:var(--text-dim);display:none;}
+  .hi-detail.open{display:block;}
+  .hi-detail div{margin-bottom:3px;}
+  .hi-del{color:var(--danger);font-size:11px;text-decoration:underline;background:none;border:none;cursor:pointer;margin-top:6px;padding:0;}
+  .empty{text-align:center;color:var(--text-faint);padding:30px 10px;font-size:13px;}
+  .bottomnav{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--surface);border-top:1px solid var(--border);
+    display:flex;max-width:480px;margin:0 auto;
+  }
+  .bottomnav button{
+    flex:1;background:none;border:none;color:var(--text-faint);
+    font-family:var(--font-body);font-size:10.5px;padding:10px 0 8px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+  }
+  .bottomnav button.active{color:var(--accent);}
+  .bottomnav .ic{font-size:17px;}
+
+  .overlay{position:fixed;inset:0;background:rgba(10,11,13,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .login-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:18px;
+    padding:24px 20px;max-width:340px;width:100%;text-align:center;
+  }
+  .login-card h2{font-family:var(--font-display);text-transform:uppercase;font-size:18px;margin:0 0 6px;}
+  .login-card p{color:var(--text-dim);font-size:13px;margin:0 0 16px;}
+  .login-card input{
+    width:100%;background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    font-family:var(--font-mono);font-size:15px;padding:11px 12px;border-radius:10px;margin-bottom:12px;
+    text-align:center;
+  }
+  .login-card input:focus{outline:none;border-color:var(--accent);}
+  .login-card .err{color:var(--danger);font-size:12px;margin:-6px 0 10px;min-height:14px;}
+  .login-card button{
+    width:100%;padding:12px;border-radius:10px;border:none;
+    font-family:var(--font-display);font-size:13px;letter-spacing:.4px;text-transform:uppercase;
+    background:var(--accent);color:#1A0D04;font-weight:700;cursor:pointer;
+  }
+  .login-card .hint{font-size:11px;color:var(--text-faint);margin-top:12px;line-height:1.5;}
+
+  .lb-metrics{display:flex;gap:6px;margin-bottom:14px;}
+  .lb-metrics button{
+    flex:1;background:var(--surface-2);border:1px solid var(--border);color:var(--text-dim);
+    font-family:var(--font-mono);font-size:11.5px;padding:8px 4px;border-radius:10px;cursor:pointer;
+  }
+  .lb-metrics button.active{background:var(--accent-soft);border-color:rgba(255,122,51,.4);color:var(--accent);}
+  .lb-row{
+    display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--border);cursor:pointer;
+  }
+  .lb-row:last-child{border-bottom:none;}
+  .lb-row.me{background:var(--accent-soft);border-radius:10px;border-bottom:none;margin:2px 0;padding:11px 10px;}
+  .lb-rank{font-family:var(--font-mono);font-size:13px;color:var(--text-faint);width:20px;flex-shrink:0;}
+  .lb-name{font-family:var(--font-display);font-size:14px;text-transform:uppercase;flex:1;}
+  .lb-val{font-family:var(--font-mono);font-size:14px;color:var(--accent2);}
+  .lb-detail{padding:4px 4px 14px;display:none;}
+  .lb-detail.open{display:block;}
+  .lb-loading{text-align:center;color:var(--text-faint);padding:30px 10px;font-size:13px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <h1>Базовый минимум</h1>
+    <div class="topbar-right">
+      <div class="streak" id="streakBadge">🔥 0</div>
+      <div class="me-chip" id="meChip">@</div>
+    </div>
+  </div>
+  <div id="view"></div>
+</div>
+<div class="bottomnav">
+  <button data-tab="today" class="active"><span class="ic">▤</span>Сегодня</button>
+  <button data-tab="stats"><span class="ic">▦</span>Статистика</button>
+  <button data-tab="leaderboard"><span class="ic">☰</span>Рейтинг</button>
+  <button data-tab="history"><span class="ic">≡</span>История</button>
+</div>
+<div id="modalRoot"></div>
+
+<script>
+try{ if(window.Telegram && window.Telegram.WebApp){ window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } }catch(e){}
+
+const PROGRAM = {
+  1:{label:'Понедельник', items:[
+    {id:'pushups', name:'Отжимания', cat:null, sets:5, reps:20, rest:120}
+  ]},
+  2:{label:'Вторник', items:[
+    {id:'pullups', name:'Подтягивания', cat:null, sets:5, reps:10, rest:120}
+  ]},
+  3:{label:'Среда', items:[
+    {id:'squats_double', name:'Двойные приседания', cat:'Бёдра', sets:5, reps:20, rest:120},
+    {id:'abs_bike', name:'Велосипед', cat:'Пресс и косые', sets:5, reps:20, rest:60}
+  ]},
+  4:{label:'Четверг', items:[
+    {id:'pushups', name:'Отжимания', cat:null, sets:5, reps:20, rest:120}
+  ]},
+  5:{label:'Пятница', items:[
+    {id:'pullups', name:'Подтягивания', cat:null, sets:5, reps:10, rest:120}
+  ]},
+  6:{label:'Суббота', items:[
+    {id:'squats_bulgarian', name:'Болгарские приседания', cat:'Бёдра', sets:5, reps:20, rest:120},
+    {id:'abs_bike', name:'Велосипед', cat:'Пресс и косые', sets:5, reps:20, rest:60}
+  ]},
+  0:{label:'Воскресенье', items:[]}
+};
+const GROUPS = [
+  {key:'pushups', label:'Отжимания', ids:['pushups']},
+  {key:'pullups', label:'Подтягивания', ids:['pullups']},
+  {key:'squats', label:'Приседания', ids:['squats_double','squats_bulgarian']},
+  {key:'abs', label:'Пресс', ids:['abs_bike']}
+];
+const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+
+function pad(n){return n<10?'0'+n:''+n;}
+function dstr(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parseD(s){const p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
+function addDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
+function sameDay(a,b){return dstr(a)===dstr(b);}
+
+let myUserId = null;
+let myUsername = null;
+let isTelegramUser = false;
+let logs = {};
+let viewDate = today();
+let activeTab = 'today';
+let restTimer = null;
+let lbMetric = 'streak';
+let lbCache = {};
+let lbExpanded = null;
+
+function sanitizeName(n){
+  return (n||'').trim().replace(/\s+/g,' ').slice(0,20);
+}
+function slug(s){
+  return (s||'').toLowerCase().replace(/[^a-z0-9а-яё]+/gi,'_').slice(0,24);
+}
+function storageKeyFor(id){
+  return 'logs:' + id;
+}
+
+function resolveTelegramUser(){
+  try{
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if(u && u.id){
+      let name = u.username ? u.username : sanitizeName((u.first_name||'') + (u.last_name ? ' '+u.last_name : ''));
+      if(!name) name = 'user'+u.id;
+      return { id: 'tg_'+u.id, name };
+    }
+  }catch(e){}
+  return null;
+}
+
+async function loadProfile(){
+  try{
+    const res = await window.storage.get('profile', false);
+    if(res && res.value){
+      const p = JSON.parse(res.value);
+      if(p && p.id && p.name) return p;
+    }
+  }catch(e){}
+  return null;
+}
+async function saveProfile(id, name){
+  try{ await window.storage.set('profile', JSON.stringify({id, name}), false); }catch(e){}
+}
+async function registerUser(id, name){
+  try{
+    let list = [];
+    try{
+      const res = await window.storage.get('registry', true);
+      if(res && res.value) list = JSON.parse(res.value);
+    }catch(e){ list = []; }
+    const existing = list.find(u=>u.id===id);
+    if(existing){
+      if(existing.name !== name){ existing.name = name; await window.storage.set('registry', JSON.stringify(list), true); }
+    } else {
+      list.push({id, name});
+      await window.storage.set('registry', JSON.stringify(list), true);
+    }
+  }catch(e){}
+}
+async function getRegistry(){
+  try{
+    const res = await window.storage.get('registry', true);
+    return res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){ return []; }
+}
+
+async function loadMyLogs(){
+  try{
+    const res = await window.storage.get(storageKeyFor(myUserId), true);
+    logs = res && res.value ? JSON.parse(res.value) : {};
+  }catch(e){ logs = {}; }
+}
+let saveQueue = null;
+function saveLogs(){
+  clearTimeout(saveQueue);
+  saveQueue = setTimeout(async ()=>{
+    try{ await window.storage.set(storageKeyFor(myUserId), JSON.stringify(logs), true); }catch(e){}
+  }, 350);
+}
+async function fetchUserLogs(id){
+  if(lbCache[id]) return lbCache[id];
+  try{
+    const res = await window.storage.get(storageKeyFor(id), true);
+    const data = res && res.value ? JSON.parse(res.value) : {};
+    lbCache[id] = data;
+    return data;
+  }catch(e){ lbCache[id] = {}; return {}; }
+}
+
+function getSession(dateKey){
+  const dow = parseD(dateKey).getDay();
+  const prog = PROGRAM[dow];
+  if(!logs[dateKey]){
+    logs[dateKey] = {dow, exercises:{}};
+  }
+  const sess = logs[dateKey];
+  sess.dow = dow;
+  prog.items.forEach(it=>{
+    if(!sess.exercises[it.id] || sess.exercises[it.id].targetSets !== it.sets){
+      sess.exercises[it.id] = sess.exercises[it.id] || {};
+      const ex = sess.exercises[it.id];
+      ex.targetSets = it.sets; ex.targetReps = it.reps;
+      if(!ex.sets || ex.sets.length !== it.sets){
+        ex.sets = [];
+        for(let i=0;i<it.sets;i++) ex.sets.push({reps:it.reps, done:false});
+      }
+    }
+  });
+  return sess;
+}
+
+function sessionCounts(sess, prog){
+  let total=0, done=0;
+  prog.items.forEach(it=>{
+    const ex = sess.exercises[it.id];
+    if(!ex) { total += it.sets; return; }
+    total += ex.sets.length;
+    done += ex.sets.filter(s=>s.done).length;
+  });
+  return {total, done};
+}
+
+function isFullyDone(dateKey, logsObj){
+  logsObj = logsObj || logs;
+  const dow = parseD(dateKey).getDay();
+  const prog = PROGRAM[dow];
+  if(prog.items.length===0) return false;
+  const sess = logsObj[dateKey];
+  if(!sess) return false;
+  const c = sessionCounts(sess, prog);
+  return c.total>0 && c.done===c.total;
+}
+
+function computeStreak(logsObj){
+  logsObj = logsObj || logs;
+  let d = today();
+  let streak = 0;
+  while(true){
+    const dow = d.getDay();
+    if(dow===0){ d = addDays(d,-1); continue; }
+    const key = dstr(d);
+    if(isFullyDone(key, logsObj)){ streak++; d = addDays(d,-1); }
+    else break;
+  }
+  return streak;
+}
+
+function weekRange(d){
+  const dow = d.getDay();
+  const diffToMon = dow===0 ? -6 : 1-dow;
+  return addDays(d, diffToMon);
+}
+
+function weeklyCount(logsObj){
+  logsObj = logsObj || logs;
+  const mon = weekRange(today());
+  let done = 0;
+  for(let i=0;i<6;i++){
+    const dt = addDays(mon, i);
+    if(dt > today()) continue;
+    if(isFullyDone(dstr(dt), logsObj)) done++;
+  }
+  return done;
+}
+
+function totalWorkoutsCount(logsObj){
+  logsObj = logsObj || logs;
+  let n = 0;
+  Object.keys(logsObj).forEach(k=>{ if(isFullyDone(k, logsObj)) n++; });
+  return n;
+}
+
+function renderStreakBadge(){
+  document.getElementById('streakBadge').textContent = '🔥 ' + computeStreak();
+}
+
+function renderToday(){
+  const dateKey = dstr(viewDate);
+  const dow = viewDate.getDay();
+  const prog = PROGRAM[dow];
+  const isToday = sameDay(viewDate, today());
+  const dayName = prog.label;
+
+  let html = '';
+  html += '<div class="datenav">';
+  html += '<button id="navPrev">‹</button>';
+  html += '<div class="label"><div class="day">'+dayName+'</div><div class="date">'+viewDate.getDate()+' '+MONTHS[viewDate.getMonth()]+'</div>'+(isToday?'':'<button class="today-jump" id="jumpToday">к сегодня</button>')+'</div>';
+  html += '<button id="navNext"'+(sameDay(viewDate,today())?' disabled style="opacity:.3"':'')+'>›</button>';
+  html += '</div>';
+
+  if(prog.items.length===0){
+    html += '<div class="card"><div class="rest-notice"><div class="big">День отдыха</div>По плану сегодня без тренировки</div></div>';
+    document.getElementById('view').innerHTML = html;
+    bindDateNav();
+    return;
+  }
+
+  const sess = getSession(dateKey);
+  const counts = sessionCounts(sess, prog);
+  const allDone = counts.total>0 && counts.done===counts.total;
+
+  if(allDone){
+    const notes = ['Есть! Готово на сегодня.', 'Зачёт. Так держать.', 'Норма выполнена.', 'Красавчик, всё сделано.'];
+    html += '<div class="note">'+notes[Math.floor(Math.random()*notes.length)]+'</div>';
+  }
+
+  html += '<div class="card">';
+  prog.items.forEach(it=>{
+    const ex = sess.exercises[it.id];
+    html += '<div class="exercise" data-ex="'+it.id+'">';
+    html += '<div class="exercise-head"><div><span class="exercise-name">'+it.name+'</span>'+(it.cat?'<span class="exercise-cat">'+it.cat+'</span>':'')+'</div><div class="exercise-target">'+it.sets+'×'+it.reps+'</div></div>';
+    html += '<div class="sets-row">';
+    ex.sets.forEach((s,i)=>{
+      html += '<div class="set-box'+(s.done?' done':'')+'" data-i="'+i+'">';
+      html += '<span class="n">'+(i+1)+'</span>';
+      html += '<input type="number" inputmode="numeric" value="'+s.reps+'" data-role="reps">';
+      if(s.done) html += '<span class="tick">✓</span>';
+      html += '</div>';
+    });
+    html += '</div>';
+    html += '<div class="exercise-footer">';
+    html += '<button class="rest-btn" data-rest="'+it.rest+'"><span class="ring"></span><span class="rtxt">отдых '+it.rest+'с</span></button>';
+    html += '</div>';
+    html += '</div>';
+  });
+  html += '<button class="finish-btn'+(allDone?' done':'')+'" id="finishBtn">'+(allDone?'Тренировка завершена ✓':'Отметить всё выполненным')+'</button>';
+  html += '<div class="progress-line" style="text-align:center;margin-top:8px;">'+counts.done+' / '+counts.total+' подходов</div>';
+  html += '</div>';
+
+  document.getElementById('view').innerHTML = html;
+  bindDateNav();
+  bindToday();
+}
+
+function bindDateNav(){
+  const p = document.getElementById('navPrev');
+  const n = document.getElementById('navNext');
+  const j = document.getElementById('jumpToday');
+  if(p) p.onclick = ()=>{ viewDate = addDays(viewDate,-1); renderToday(); };
+  if(n) n.onclick = ()=>{ if(!sameDay(viewDate,today())){ viewDate = addDays(viewDate,1); renderToday(); } };
+  if(j) j.onclick = ()=>{ viewDate = today(); renderToday(); };
+}
+
+function bindToday(){
+  const dateKey = dstr(viewDate);
+  document.querySelectorAll('.set-box').forEach(box=>{
+    const exId = box.closest('.exercise').dataset.ex;
+    const i = +box.dataset.i;
+    const input = box.querySelector('input');
+    input.addEventListener('click', e=>e.stopPropagation());
+    input.addEventListener('change', ()=>{
+      let v = parseInt(input.value,10);
+      if(isNaN(v) || v<0) v=0;
+      input.value = v;
+      logs[dateKey].exercises[exId].sets[i].reps = v;
+      saveLogs();
+    });
+    box.addEventListener('click', ()=>{
+      const sess = logs[dateKey];
+      const s = sess.exercises[exId].sets[i];
+      s.done = !s.done;
+      if(s.done){
+        const v = parseInt(input.value,10);
+        s.reps = isNaN(v)?0:v;
+      }
+      saveLogs();
+      renderToday();
+      renderStreakBadge();
+    });
+  });
+  document.querySelectorAll('.rest-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>startRest(btn, +btn.dataset.rest));
+  });
+  const finishBtn = document.getElementById('finishBtn');
+  if(finishBtn){
+    finishBtn.addEventListener('click', ()=>{
+      const sess = logs[dateKey];
+      const dow = viewDate.getDay();
+      const prog = PROGRAM[dow];
+      const c = sessionCounts(sess, prog);
+      const allDone = c.total>0 && c.done===c.total;
+      prog.items.forEach(it=>{
+        sess.exercises[it.id].sets.forEach(s=>{
+          s.done = !allDone;
+          if(!allDone) s.reps = s.reps || it.reps;
+        });
+      });
+      saveLogs();
+      renderToday();
+      renderStreakBadge();
+    });
+  }
+}
+
+function startRest(btn, seconds){
+  if(restTimer){ clearInterval(restTimer.int); restTimer.btn.classList.remove('active'); restTimer.btn.querySelector('.rtxt').textContent = 'отдых '+restTimer.total+'с'; }
+  let left = seconds;
+  btn.classList.add('active');
+  const txt = btn.querySelector('.rtxt');
+  txt.textContent = fmtTime(left);
+  const int = setInterval(()=>{
+    left--;
+    if(left<=0){
+      clearInterval(int);
+      btn.classList.remove('active');
+      txt.textContent = 'отдых '+seconds+'с';
+      try{ if(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback){ window.Telegram.WebApp.HapticFeedback.notificationOccurred('success'); } }catch(e){}
+      restTimer = null;
+      return;
+    }
+    txt.textContent = fmtTime(left);
+  }, 1000);
+  restTimer = {int, btn, total:seconds};
+}
+function fmtTime(s){ const m=Math.floor(s/60); const r=s%60; return m+':'+pad(r); }
+
+function renderStats(){
+  const streak = computeStreak();
+  const weekly = weeklyCount();
+  const totalWorkouts = totalWorkoutsCount();
+
+  let html = '<div class="stat-grid">';
+  html += '<div class="stat-mini"><div class="val">'+streak+'</div><div class="lbl">дней подряд</div></div>';
+  html += '<div class="stat-mini"><div class="val">'+weekly+'/6</div><div class="lbl">на этой неделе</div></div>';
+  html += '<div class="stat-mini"><div class="val">'+totalWorkouts+'</div><div class="lbl">всего тренировок</div></div>';
+  html += '</div>';
+
+  html += '<div class="card">';
+  html += '<div class="section-title" style="margin-top:0;">Журнал за 10 недель</div>';
+  html += buildHeatmap(logs);
+  html += '<div class="heat-legend"><span class="sw" style="background:var(--surface-2);border:1px solid var(--border)"></span>пропуск<span class="sw" style="background:var(--accent2-soft);border:1px solid rgba(79,209,197,.5);margin-left:10px"></span>частично<span class="sw" style="background:var(--accent2);margin-left:10px"></span>готово</div>';
+  html += '</div>';
+
+  html += '<div class="card">';
+  html += '<div class="section-title" style="margin-top:0;">Объём по неделям</div>';
+  html += buildGroupBars(logs);
+  html += '</div>';
+
+  document.getElementById('view').innerHTML = html;
+  document.querySelectorAll('.heat-cell[data-key]').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      viewDate = parseD(c.dataset.key);
+      switchTab('today');
+    });
+  });
+}
+
+function buildHeatmap(logsObj, clickable){
+  clickable = clickable !== false;
+  const weeks = 10;
+  const endMon = weekRange(today());
+  const startMon = addDays(endMon, -7*(weeks-1));
+  let html = '<div class="heatmap">';
+  for(let w=0; w<weeks; w++){
+    html += '<div class="heat-col">';
+    for(let d=0; d<7; d++){
+      const dt = addDays(startMon, w*7+d);
+      const key = dstr(dt);
+      const dow = dt.getDay();
+      const prog = PROGRAM[dow];
+      if(dt > today()){
+        html += '<div class="heat-cell future"></div>';
+      } else if(prog.items.length===0){
+        html += '<div class="heat-cell rest"></div>';
+      } else {
+        const sess = logsObj[key];
+        let ratio = 0;
+        if(sess){ const c = sessionCounts(sess, prog); ratio = c.total? c.done/c.total : 0; }
+        let style='';
+        let chk='';
+        if(ratio>=1){ style='background:var(--accent2);border-color:var(--accent2);'; chk='<span class="chk">✓</span>'; }
+        else if(ratio>0){ style='background:var(--accent2-soft);border-color:rgba(79,209,197,.5);'; }
+        html += '<div class="heat-cell"'+(clickable?' data-key="'+key+'"':'')+' style="'+style+'">'+chk+'</div>';
+      }
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function buildGroupBars(logsObj){
+  const weeks = 8;
+  const endMon = weekRange(today());
+  let html = '';
+  GROUPS.forEach(g=>{
+    const weekTotals = [];
+    let pb = 0;
+    for(let w=weeks-1; w>=0; w--){
+      const mon = addDays(endMon, -7*w);
+      let sum = 0;
+      for(let d=0; d<7; d++){
+        const dt = addDays(mon, d);
+        if(dt>today()) continue;
+        const key = dstr(dt);
+        const sess = logsObj[key];
+        if(!sess) continue;
+        g.ids.forEach(id=>{
+          const ex = sess.exercises[id];
+          if(ex) ex.sets.forEach(s=>{ if(s.done) sum += s.reps; });
+        });
+      }
+      weekTotals.push(sum);
+    }
+    Object.keys(logsObj).forEach(key=>{
+      const sess = logsObj[key];
+      g.ids.forEach(id=>{
+        const ex = sess.exercises[id];
+        if(ex){
+          const t = ex.sets.filter(s=>s.done).reduce((a,s)=>a+s.reps,0);
+          if(t>pb) pb=t;
+        }
+      });
+    });
+    const max = Math.max(1, ...weekTotals);
+    html += '<div class="bar-block"><div class="bar-head"><span class="name">'+g.label+'</span><span class="pb">рекорд за сессию: '+pb+'</span></div>';
+    html += '<div class="bars">';
+    weekTotals.forEach((v,i)=>{
+      const h = Math.round((v/max)*100);
+      const isCur = i===weekTotals.length-1;
+      html += '<div class="bar'+(isCur?' cur':'')+'" style="height:'+Math.max(h,2)+'%" title="'+v+'"></div>';
+    });
+    html += '</div></div>';
+  });
+  return html;
+}
+
+function renderHistory(){
+  const keys = Object.keys(logs).filter(k=>{
+    const dow = parseD(k).getDay();
+    return PROGRAM[dow].items.length>0 && sessionCounts(logs[k], PROGRAM[dow]).done>0;
+  }).sort().reverse();
+
+  let html = '<div class="card">';
+  if(keys.length===0){
+    html += '<div class="empty">Пока нет записанных тренировок</div>';
+  } else {
+    keys.forEach(key=>{
+      const dt = parseD(key);
+      const dow = dt.getDay();
+      const prog = PROGRAM[dow];
+      const c = sessionCounts(logs[key], prog);
+      const full = c.done===c.total;
+      html += '<div class="history-item" data-key="'+key+'">';
+      html += '<div class="hi-top"><div><div class="hi-day">'+prog.label+'</div><div class="hi-date">'+dt.getDate()+' '+MONTHS[dt.getMonth()]+'</div></div><div class="hi-ratio'+(full?' full':'')+'">'+c.done+'/'+c.total+'</div></div>';
+      html += '<div class="hi-detail" id="detail-'+key+'">';
+      prog.items.forEach(it=>{
+        const ex = logs[key].exercises[it.id];
+        const reps = ex ? ex.sets.map(s=>s.done?s.reps:'—').join(', ') : '—';
+        html += '<div>'+it.name+': '+reps+'</div>';
+      });
+      html += '<button class="hi-del" data-del="'+key+'">Удалить запись</button>';
+      html += '</div></div>';
+    });
+  }
+  html += '</div>';
+  document.getElementById('view').innerHTML = html;
+
+  document.querySelectorAll('.history-item').forEach(item=>{
+    item.addEventListener('click', (e)=>{
+      if(e.target.dataset.del) return;
+      const key = item.dataset.key;
+      const det = document.getElementById('detail-'+key);
+      det.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const key = btn.dataset.del;
+      delete logs[key];
+      saveLogs();
+      renderHistory();
+      renderStreakBadge();
+    });
+  });
+}
+
+async function renderLeaderboard(){
+  document.getElementById('view').innerHTML = '<div class="card"><div class="lb-loading">Собираю статистику участников…</div></div>';
+  const registry = await getRegistry();
+  if(!registry.find(u=>u.id===myUserId)) registry.push({id:myUserId, name:myUsername});
+
+  const rows = [];
+  for(const u of registry){
+    const ldata = u.id===myUserId ? logs : await fetchUserLogs(u.id);
+    if(u.id===myUserId) lbCache[u.id] = logs;
+    rows.push({
+      id: u.id,
+      name: u.name,
+      streak: computeStreak(ldata),
+      weekly: weeklyCount(ldata),
+      total: totalWorkoutsCount(ldata)
+    });
+  }
+
+  const metricLabel = {streak:'Дней подряд', weekly:'На неделе', total:'Всего тренировок'};
+  rows.sort((a,b)=> b[lbMetric]-a[lbMetric] || a.name.localeCompare(b.name));
+
+  let html = '<div class="card">';
+  html += '<div class="lb-metrics">';
+  ['streak','weekly','total'].forEach(m=>{
+    html += '<button data-metric="'+m+'" class="'+(lbMetric===m?'active':'')+'">'+metricLabel[m]+'</button>';
+  });
+  html += '</div>';
+
+  if(rows.length===1){
+    html += '<div class="empty">Пока ты один в рейтинге — позови друзей тренироваться вместе.</div>';
+  }
+
+  rows.forEach((r,i)=>{
+    const isMe = r.id===myUserId;
+    html += '<div class="lb-row'+(isMe?' me':'')+'" data-user="'+r.id+'">';
+    html += '<div class="lb-rank">'+(i+1)+'</div>';
+    html += '<div class="lb-name">'+r.name+(isMe?' (ты)':'')+'</div>';
+    html += '<div class="lb-val">'+r[lbMetric]+'</div>';
+    html += '</div>';
+    html += '<div class="lb-detail" id="lbdet-'+r.id.replace(/[^a-zA-Z0-9_]/g,'')+'"></div>';
+  });
+  html += '</div>';
+
+  document.getElementById('view').innerHTML = html;
+
+  document.querySelectorAll('.lb-metrics button').forEach(b=>{
+    b.addEventListener('click', ()=>{ lbMetric = b.dataset.metric; renderLeaderboard(); });
+  });
+  document.querySelectorAll('.lb-row').forEach(row=>{
+    row.addEventListener('click', async ()=>{
+      const id = row.dataset.user;
+      const detId = 'lbdet-'+id.replace(/[^a-zA-Z0-9_]/g,'');
+      const det = document.getElementById(detId);
+      const isOpen = det.classList.contains('open');
+      document.querySelectorAll('.lb-detail').forEach(d=>d.classList.remove('open'));
+      if(isOpen){ lbExpanded = null; return; }
+      lbExpanded = id;
+      const ldata = id===myUserId ? logs : await fetchUserLogs(id);
+      det.innerHTML = buildHeatmap(ldata, false) +
+        '<div class="heat-legend"><span class="sw" style="background:var(--surface-2);border:1px solid var(--border)"></span>пропуск<span class="sw" style="background:var(--accent2-soft);border:1px solid rgba(79,209,197,.5);margin-left:10px"></span>частично<span class="sw" style="background:var(--accent2);margin-left:10px"></span>готово</div>';
+      det.classList.add('open');
+    });
+  });
+}
+
+function switchTab(tab){
+  activeTab = tab;
+  document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  if(tab==='today') renderToday();
+  else if(tab==='stats') renderStats();
+  else if(tab==='leaderboard') renderLeaderboard();
+  else renderHistory();
+}
+
+document.querySelectorAll('.bottomnav button').forEach(b=>{
+  b.addEventListener('click', ()=>switchTab(b.dataset.tab));
+});
+
+function showLoginModal(prefill){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML =
+    '<div class="overlay"><div class="login-card">'+
+    '<h2>Как тебя зовут?</h2>'+
+    '<p>Открыто вне Telegram — имя из аккаунта недоступно, введи вручную для теста</p>'+
+    '<input id="nameInput" type="text" maxlength="20" placeholder="Ник" value="'+(prefill||'')+'">'+
+    '<div class="err" id="nameErr"></div>'+
+    '<button id="nameOk">Продолжить</button>'+
+    '<div class="hint">Ник и результаты тренировок будут видны другим участникам приложения.</div>'+
+    '</div></div>';
+  const input = document.getElementById('nameInput');
+  const err = document.getElementById('nameErr');
+  const ok = document.getElementById('nameOk');
+  const submit = async ()=>{
+    const name = sanitizeName(input.value);
+    if(!name){ err.textContent = 'Введи имя'; return; }
+    err.textContent = '';
+    myUserId = 'guest_' + slug(name) + '_' + Date.now().toString(36).slice(-4);
+    myUsername = name;
+    isTelegramUser = false;
+    await saveProfile(myUserId, myUsername);
+    await registerUser(myUserId, myUsername);
+    root.innerHTML = '';
+    document.getElementById('meChip').textContent = '@'+myUsername;
+    await loadMyLogs();
+    renderStreakBadge();
+    switchTab('today');
+  };
+  ok.addEventListener('click', submit);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  input.focus();
+}
+
+function showInfoModal(){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML =
+    '<div class="overlay"><div class="login-card">'+
+    '<h2>Твой профиль</h2>'+
+    '<p>Имя и ID берутся автоматически из Telegram — здесь их менять не нужно.</p>'+
+    '<button id="infoOk">Понятно</button>'+
+    '</div></div>';
+  document.getElementById('infoOk').addEventListener('click', ()=>{ root.innerHTML=''; });
+}
+
+document.getElementById('meChip').addEventListener('click', ()=>{
+  if(isTelegramUser) showInfoModal();
+  else showLoginModal(myUsername);
+});
+
+(async function init(){
+  const tgUser = resolveTelegramUser();
+  if(tgUser){
+    myUserId = tgUser.id;
+    myUsername = tgUser.name;
+    isTelegramUser = true;
+    document.getElementById('meChip').textContent = '@'+myUsername;
+    await registerUser(myUserId, myUsername);
+    await loadMyLogs();
+    renderStreakBadge();
+    renderToday();
+    return;
+  }
+  const cached = await loadProfile();
+  if(cached){
+    myUserId = cached.id;
+    myUsername = cached.name;
+    isTelegramUser = false;
+    document.getElementById('meChip').textContent = '@'+myUsername;
+    await registerUser(myUserId, myUsername);
+    await loadMyLogs();
+    renderStreakBadge();
+    renderToday();
+  } else {
+    showLoginModal('');
+  }
+})();
+</script>
+</body>
+</html>
